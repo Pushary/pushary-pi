@@ -1,0 +1,65 @@
+{
+  "name": "@pushary/pi",
+  "version": "0.1.0",
+  "description": "Phone approvals for Pi and oh-my-pi. Pushary asks you before your coding agent runs a risky tool call, and tells you when a run finishes.",
+  "author": "Pushary <business@pushary.com>",
+  "homepage": "https://pushary.com/docs/agents/guides/pi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pushary/pushary-pi.git"
+  },
+  "bugs": {
+    "url": "https://pushary.com/support"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node ../../scripts/ci/run-tests.mjs src",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build && npm run typecheck"
+  },
+  "pi": {
+    "extensions": [
+      "./dist/index.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.27.0",
+    "typescript": "^5"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "pushary",
+    "pi-package",
+    "pi-extension",
+    "oh-my-pi",
+    "omp",
+    "human-in-the-loop",
+    "tool-approval",
+    "push-notifications",
+    "ai-agents"
+  ]
+}
