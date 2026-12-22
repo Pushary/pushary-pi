@@ -154,7 +154,7 @@ Without the extension, Pi runs tool calls with no approval at all, and oh-my-pi 
 - A command or file path that names a `.pi` folder or Pushary's own files asks you even when a rule would allow it. In oh-my-pi, so does one that names a `.omp` folder. An agent folder moved elsewhere with `PI_CODING_AGENT_DIR` does not get that protection.
 - The terminal prompt starts with Yes highlighted. That is how Pi and oh-my-pi draw it.
 - Pushary phone calls are not available for Pi or oh-my-pi yet.
-- Not tested on Windows or Linux.
+- Tested on macOS, and on Windows with non-interactive runs (`-p`) only. Not tested on Linux.
 
 ## For teams
 
