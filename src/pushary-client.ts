@@ -13,10 +13,12 @@ const JSON_RPC_VERSION = '2.0';
 const TOOLS_CALL_METHOD = 'tools/call';
 const EVENT_STREAM_TYPE = 'text/event-stream';
 const EVENT_DATA_PREFIX = 'data:';
-const UNAUTHORIZED_STATUSES: ReadonlySet<number> = new Set([401, 403]);
+const UNAUTHORIZED_STATUS = 401;
+const FORBIDDEN_STATUS = 403;
+const SUBSCRIPTION_REQUIRED_CODE = 'subscription_required';
 const TOO_MANY_REQUESTS_STATUS = 429;
 const SERVER_ERROR_STATUS_FLOOR = 500;
-export type CallFailure = 'aborted' | 'timed_out' | 'network' | 'unauthorized' | 'refused' | 'server_error' | 'unreadable' | 'tool_error';
+export type CallFailure = 'aborted' | 'timed_out' | 'network' | 'unauthorized' | 'plan_inactive' | 'refused' | 'server_error' | 'unreadable' | 'tool_error';
 export type CallResult = {
     readonly kind: 'reply';
     readonly value: unknown;
@@ -98,9 +100,16 @@ const requestSignal = (signal: AbortSignal | undefined, timeoutMs: number): Abor
     const timeout = AbortSignal.timeout(timeoutMs);
     return signal ? AbortSignal.any([signal, timeout]) : timeout;
 };
-const httpFailureOf = (status: number): CallFailure => {
-    if (UNAUTHORIZED_STATUSES.has(status))
+const forbiddenFailureOf = (body: string): CallFailure => {
+    const parsed = parsedJson(body);
+    return parsed.ok && isRecord(parsed.value) && parsed.value.code === SUBSCRIPTION_REQUIRED_CODE ? 'plan_inactive' : 'unauthorized';
+};
+const httpFailureOf = async (response: Response): Promise<CallFailure> => {
+    const { status } = response;
+    if (status === UNAUTHORIZED_STATUS)
         return 'unauthorized';
+    if (status === FORBIDDEN_STATUS)
+        return forbiddenFailureOf(await response.text().catch(() => ''));
     return status === TOO_MANY_REQUESTS_STATUS || status >= SERVER_ERROR_STATUS_FLOOR ? 'server_error' : 'refused';
 };
 export const clampedPollMs = (timeoutMs: number): number => Math.min(Math.max(Math.floor(timeoutMs), POLL_TIMEOUT_MIN_MS), POLL_TIMEOUT_MAX_MS);
@@ -121,7 +130,7 @@ export const createPusharyQuestions = (connection: PusharyConnection, fetcher: F
                 signal: combined,
             });
             if (!response.ok)
-                return { kind: 'failed', failure: httpFailureOf(response.status) };
+                return { kind: 'failed', failure: await httpFailureOf(response) };
             const body = await response.text();
             return toolReplyOf(envelopeOf(body, response.headers.get('content-type') ?? ''));
         }

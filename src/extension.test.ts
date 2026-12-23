@@ -204,6 +204,17 @@ describe('a gated call with a terminal prompt', () => {
     assert.match(bench.notes.join(), /rejected the API key/)
   })
 
+  it('names the inactive plan, not the key, when the workspace is locked', async () => {
+    const bench: Bench = benchWith({
+      script: { ask_user: () => httpFailure(403, JSON.stringify({ error: 'Subscription required', code: 'subscription_required', plan: 'agent' })) },
+      confirm: async () => { while (bench.notes.length === 0) await settledSoon(); return true },
+    })
+    assert.equal(await bench.call('bash', { command: 'npm publish' }), undefined)
+    assert.match(bench.notes.join(), /plan for this workspace is not active.*Your key is fine\..*settings\?tab=subscription/)
+    assert.doesNotMatch(bench.notes.join(), /rejected the API key/)
+    assert.equal(bench.stub.named('ask_user').length, 1)
+  })
+
   it('blocks and withdraws when the run is aborted', async () => {
     const run = new AbortController()
     const bench = benchWith({ confirm: untilClosed, signal: run.signal })

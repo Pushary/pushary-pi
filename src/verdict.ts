@@ -4,6 +4,7 @@ import type { ExtensionAgentProfile } from './extension-agents.js'
 import type { GateOutcome } from './gate.js'
 
 export const CONNECTIONS_URL = 'https://pushary.com/dashboard/agent/connections'
+export const SUBSCRIPTION_URL = 'https://pushary.com/dashboard/agent/settings?tab=subscription'
 
 export type Verdict =
   | { readonly kind: 'allowed' }
@@ -36,6 +37,7 @@ const raiseTheBudget = (profile: ExtensionAgentProfile): string =>
 
 const unavailableReason = (profile: ExtensionAgentProfile, toolName: string, failure: Extract<GateOutcome, { readonly kind: 'unavailable' }>['failure']): string => {
   if (failure === 'unauthorized') return `Pushary rejected the API key, so nobody could approve this ${toolName} call. Run ${setupCommandFor(profile)} to get a new key.`
+  if (failure === 'plan_inactive') return `The Pushary plan for this workspace is not active, so nobody could approve this ${toolName} call. Your key is fine. Open ${SUBSCRIPTION_URL} to start or restart the plan, or ask the workspace owner.`
   if (failure === 'tool_error' || failure === 'refused') return `Pushary refused the approval request for this ${toolName} call. Answer or cancel your open questions in Pushary, then try again.`
   return `Pushary could not be reached, so nobody could approve this ${toolName} call. Try again in a moment.`
 }
